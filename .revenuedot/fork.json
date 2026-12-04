@@ -2,7 +2,7 @@
   "note": "Fork of RevenueCat's MIT SDK, maintained by RevenueDot, not affiliated with RevenueCat.",
   "pipeline": "https://github.com/revenuedot/revenuedot/tree/main/scripts/forks",
   "rules": "scripts/forks/rules/purchases-ios.json",
-  "rulesSha256": "e4a8443a6162ada73681b53500d5d06f764e63cd4c993d35275610e3c58c914a",
+  "rulesSha256": "f9f4fc5660a381c4087dc755042eedba7bd013f3e696190fd76a6cdb250f7b2f",
   "upstream": {
     "repo": "https://github.com/RevenueCat/purchases-ios",
     "mergeBase": "7aae2204f1266dbbee9aec634612dbf6a902a6a6"
