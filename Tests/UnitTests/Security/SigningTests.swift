@@ -375,6 +375,52 @@ class SigningTests: TestCase {
      - Update `etag` (if applicable) to match the response
      */
 
+    /// RevenueCat's root key. The known signatures below come from RevenueCat's servers, so they verify with
+    /// it; this fork's SDK trusts RevenueDot's key instead (`Signing.loadPublicKey()`, set by the RevenueDot fork
+    /// pipeline), which `testVerifyKnownRevenueDotSignature` checks against a response from RevenueDot Cloud.
+    private static func upstreamPublicKey() throws -> PublicKey {
+        let key = try XCTUnwrap(Data(base64Encoded: "UC1upXWg5QVmyOSwozp755xLqquBKjjU+di6U8QhMlM="))
+        return try PublicKey(rawRepresentation: key)
+    }
+
+    func testVerifyKnownRevenueDotSignature() throws {
+        /*
+         Signature retrieved on 2026-12-20 with:
+        curl -v 'https://api.revenuedot.app/v1/health' \
+        -X GET \
+        -H 'X-Nonce: MTIzNDU2Nzg5MGFi'
+         */
+
+        // swiftlint:disable line_length
+        let response = "{\"status\":\"ok\"}"
+        let expectedSignature = "1xL37j/pIwTWk8J1vOCF6IgTl/ghReBgB5VNTrkD7eJlUQAAC9A58yoCE1VVYegB3wGNywMTK/fYbug9PizNyzdeyg/EzjW7labn8sT/YelnjChe0LRkGk57d+59LM1GKPIXAXhAJpZQsRcxxuWAmQh/BgGpn9f+i7PhdRCY1ftA1KbJ4B440DHgKo7vMulW8aoiAYYswhuRgqeptxT31utV+X/LVgqq/NmXJy5bhcfWx0oE"
+        // swiftlint:enable line_length
+
+        let nonce = try XCTUnwrap(Data(base64Encoded: "MTIzNDU2Nzg5MGFi"))
+        let parameters = Signing.SignatureParameters(
+            path: .health,
+            iamEnabled: false,
+            message: response.asData,
+            nonce: nonce,
+            etag: nil,
+            requestDate: 1797769782882
+        )
+
+        let withSDKKey = self.signing.verificationResult(
+            for: expectedSignature,
+            with: parameters,
+            publicKey: Signing.loadPublicKey()
+        )
+        expect(withSDKKey) == .verified
+
+        let withRevenueCatKey = self.signing.verificationResult(
+            for: expectedSignature,
+            with: parameters,
+            publicKey: try Self.upstreamPublicKey()
+        )
+        expect(withRevenueCatKey) == .failed(.invalidIntermediateKeySignature)
+    }
+
     func testVerifyKnownSignatureWithNonceAndEtag() throws {
         /*
          Signature retrieved with:
@@ -406,7 +452,7 @@ class SigningTests: TestCase {
                     etag: etag,
                     requestDate: requestDate
                 ),
-                publicKey: Signing.loadPublicKey()
+                publicKey: try Self.upstreamPublicKey()
             )
         ) == .verified
     }
@@ -440,7 +486,7 @@ class SigningTests: TestCase {
                     etag: nil,
                     requestDate: requestDate
                 ),
-                publicKey: Signing.loadPublicKey()
+                publicKey: try Self.upstreamPublicKey()
             )
         ) == .verified
     }
@@ -472,7 +518,7 @@ class SigningTests: TestCase {
                     etag: nil,
                     requestDate: requestDate
                 ),
-                publicKey: Signing.loadPublicKey()
+                publicKey: try Self.upstreamPublicKey()
             )
         ) == .verified
     }
@@ -506,7 +552,7 @@ class SigningTests: TestCase {
                     etag: etag,
                     requestDate: requestDate
                 ),
-                publicKey: Signing.loadPublicKey()
+                publicKey: try Self.upstreamPublicKey()
             )
         ) == .verified
     }
@@ -542,7 +588,7 @@ class SigningTests: TestCase {
                     etag: etag,
                     requestDate: requestDate
                 ),
-                publicKey: Signing.loadPublicKey()
+                publicKey: try Self.upstreamPublicKey()
             )
         ) == .verified
     }
@@ -584,7 +630,7 @@ class SigningTests: TestCase {
                     etag: nil,
                     requestDate: requestDate
                 ),
-                publicKey: Signing.loadPublicKey()
+                publicKey: try Self.upstreamPublicKey()
             )
         ) == .verified
     }
@@ -624,7 +670,7 @@ class SigningTests: TestCase {
                     etag: "5f74102dd8cbfc5e",
                     requestDate: requestDate
                 ),
-                publicKey: Signing.loadPublicKey()
+                publicKey: try Self.upstreamPublicKey()
             )
         ) == .verified
     }
@@ -671,7 +717,7 @@ class SigningTests: TestCase {
                     etag: nil,
                     requestDate: requestDate
                 ),
-                publicKey: Signing.loadPublicKey()
+                publicKey: try Self.upstreamPublicKey()
             )
         ) == .verified
     }
